@@ -4,9 +4,9 @@ import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.Game;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.GameManager;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.editors.GameEditPanel;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.editors.StageEditPanel;
-import com.gmail.necnionch.myplugin.functionforge.bukkit.util.FFCommandSourceStack;
+import com.gmail.necnionch.myplugin.functionforge.bukkit.command.FFCommandSourceStack;
+import com.gmail.necnionch.myplugin.functionforge.bukkit.command.argument.FunctionArgument;
 import com.gmail.necnionch.myplugin.functionforge.bukkit.util.FFUtil;
-import com.gmail.necnionch.myplugin.functionforge.bukkit.util.FunctionArgumentType;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -98,7 +98,7 @@ public class MainCommand {
                                 .then(Commands.argument("stage", StringArgumentType.word())
                                         .suggests(this::suggestStageNames)
                                         .executes(this::executeLoadStage)
-                                        .then(FunctionArgumentType.argument("onloadFunction")
+                                        .then(FunctionArgument.argument("onloadFunction")
                                                 .executes(this::executeLoadStageWithFunction)
                                         )
                                 )
@@ -110,7 +110,7 @@ public class MainCommand {
                                 .then(Commands.argument("objective", ObjectiveArgument.objective())
                                         .then(Commands.argument("name", ScoreHolderArgument.scoreHolder())
                                                 .executes(this::executeLoadStageByScore)
-                                                .then(FunctionArgumentType.argument("onloadFunction")
+                                                .then(FunctionArgument.argument("onloadFunction")
                                                         .executes(this::executeLoadStageByScoreWithFunction)
                                                 )
                                         )
@@ -265,7 +265,7 @@ public class MainCommand {
     }
 
     private int executeLoadStageWithFunction(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return executeLoadStage(context, FunctionArgumentType.getNamespacedKey(context, "onloadFunction"));
+        return executeLoadStage(context, FunctionArgument.getNamespacedKey(context, "onloadFunction"));
     }
 
     private int executeLoadStage(CommandContext<CommandSourceStack> context, @Nullable NamespacedKey functionId) throws CommandSyntaxException {
@@ -289,7 +289,7 @@ public class MainCommand {
     }
 
     private int executeLoadStageByScoreWithFunction(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return executeLoadStageByScore(context, FunctionArgumentType.getNamespacedKey(context, "onloadFunction"));
+        return executeLoadStageByScore(context, FunctionArgument.getNamespacedKey(context, "onloadFunction"));
     }
 
     private int executeLoadStageByScore(CommandContext<CommandSourceStack> context, @Nullable NamespacedKey functionId) throws CommandSyntaxException {
