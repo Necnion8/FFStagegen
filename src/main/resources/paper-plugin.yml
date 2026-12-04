@@ -1,0 +1,26 @@
+name: FFStagegen
+version: '${version}'
+main: com.gmail.necnionch.myplugin.cestagegenerator.bukkit.StageGeneratorPlugin
+bootstrapper: com.gmail.necnionch.myplugin.cestagegenerator.bukkit.StageGeneratorBootstrap
+api-version: '1.21'
+authors: [ Necnion8 ]
+website: https://github.com/Necnion8/FFStagegen
+description: FunctionForge にゲームステージ制御機能を拡張するアドオン
+
+dependencies:
+  bootstrap:
+    FunctionForge:
+      load: BEFORE
+      required: true
+      join-classpath: true
+
+  server:
+    FunctionForge:
+      load: BEFORE
+      required: true
+      join-classpath: true
+
+    Citizens:
+      load: BEFORE
+      required: false
+      join-classpath: true

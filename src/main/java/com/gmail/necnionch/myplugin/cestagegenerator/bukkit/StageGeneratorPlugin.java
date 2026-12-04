@@ -15,7 +15,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class StageGeneratorPlugin extends JavaPlugin {
     private final CitizensBridge citizensBridge = new CitizensBridge(this);
     private final GameManager gameManager = new GameManager(this, citizensBridge);
-    private final MainCommand mainCommand = new MainCommand(this, gameManager);
+    private final MainCommand mainCommand;
+
+    public StageGeneratorPlugin(MainCommand command) {
+        this.mainCommand = command;
+    }
 
     @Override
     public void onEnable() {
@@ -25,7 +29,7 @@ public final class StageGeneratorPlugin extends JavaPlugin {
         gameManager.init();
         gameManager.reload(false);
         Panel.OWNER = this;
-        mainCommand.registerCommands();
+        mainCommand.setGameManager(gameManager);
 
         getServer().getPluginManager().registerEvents(new Listener() {
             @EventHandler
@@ -66,8 +70,8 @@ public final class StageGeneratorPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        mainCommand.setGameManager(null);
         Panel.destroyAll();
-        mainCommand.unregisterCommands();
         gameManager.cleanup();
         citizensBridge.unhook();
         Panel.OWNER = null;

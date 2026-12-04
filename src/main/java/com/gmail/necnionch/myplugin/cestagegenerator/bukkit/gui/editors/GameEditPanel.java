@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -208,18 +209,20 @@ public class GameEditPanel extends Panel {
                             }
                         });
                     })
-                    .onComplete((p2, text) -> {
-                        Pattern rex;
-                        try {
-                            rex = Pattern.compile(text);
-                        } catch (PatternSyntaxException ignored) {
-                            rex = null;
+                    .onClick((slot, state) -> {
+                        if (AnvilGUI.Slot.OUTPUT == slot) {
+                            String text = state.getText();
+                            Pattern rex;
+                            try {
+                                rex = Pattern.compile(text);
+                            } catch (PatternSyntaxException ignored) {
+                                rex = null;
+                            }
+                            finds = findMaterials(rex, text);
+                            return Collections.singletonList(AnvilGUI.ResponseAction.close());
                         }
-                        finds = findMaterials(rex, text);
-                        return AnvilGUI.Response.close();
-                    })
-                    .open(getPlayer());
-
+                        return Collections.emptyList();
+                    });
         }
     }
 }

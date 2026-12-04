@@ -40,7 +40,7 @@ public class MaterialAddSelectPanel extends Panel {
 
                         ItemStack itemStack = PanelItem.createItem(material, label).getItemStack();
                         if (selected)
-                            itemStack.addUnsafeEnchantment(Enchantment.DURABILITY, 1);
+                            itemStack.addUnsafeEnchantment(Enchantment.UNBREAKING, 1);
 
                         return itemStack;
                     })

@@ -1,14 +1,16 @@
 package com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui;
 
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 public class PanelItem {
 
@@ -60,33 +62,27 @@ public class PanelItem {
         ItemStack build(Player player);
     }
 
-
-    public static PanelItem createItem(Material material, String name) {
+    public static PanelItem createItem(Material material, @Nullable String name, List<String> loreLines) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(name);
-            meta.addItemFlags(ItemFlag.values());
-            item.setItemMeta(meta);
-        }
-        return new PanelItem(item);
-    }
-
-
-    public static PanelItem createItem(Material material, String name, List<String> loreLines) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
+            name = Optional.ofNullable(name).orElse("");
             meta.setDisplayName(name);
             meta.setLore(loreLines);
             meta.addItemFlags(ItemFlag.values());
+            if (name.isEmpty() && loreLines.isEmpty())
+                meta.setHideTooltip(true);
             item.setItemMeta(meta);
         }
         return new PanelItem(item);
     }
 
+    public static PanelItem createItem(Material material, @Nullable String name) {
+        return createItem(material, name, Collections.emptyList());
+    }
+
     public static PanelItem createBlankItem() {
-        return createItem(Material.BLACK_STAINED_GLASS_PANE, ChatColor.RESET.toString());
+        return createItem(Material.BLACK_STAINED_GLASS_PANE, null);
     }
 
 }

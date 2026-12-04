@@ -9,6 +9,7 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -195,9 +196,12 @@ public class StageListPanel extends Panel {
                             }
                         });
                     })
-                    .onComplete((p, name) -> {
-                        this.name = name;
-                        return AnvilGUI.Response.close();
+                    .onClick((slot, state) -> {
+                        if (AnvilGUI.Slot.OUTPUT == slot) {
+                            this.name = state.getText();
+                            return Collections.singletonList(AnvilGUI.ResponseAction.close());
+                        }
+                        return Collections.emptyList();
                     })
                     .open(getPlayer());
         }

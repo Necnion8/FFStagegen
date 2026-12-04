@@ -25,13 +25,16 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+@SuppressWarnings("unused")
 public class GameManager implements Listener {
     private final StageGeneratorPlugin plugin;
     private final CitizensBridge citizens;
@@ -69,7 +72,7 @@ public class GameManager implements Listener {
     }
 
     public String getWorldContainerWithGameName(String gameName) {
-        String[] split = worldContainer.toString().split(Pattern.quote(System.getProperty("file.separator")));
+        String[] split = worldContainer.toString().split(Pattern.quote(FileSystems.getDefault().getSeparator()));
         String worldFullName = String.join("/", split);
 
         if (worldFullName.startsWith("./"))
@@ -124,7 +127,7 @@ public class GameManager implements Listener {
             game.cleanOpenedWorld();
 
         } catch (Throwable e) {
-            e.printStackTrace();
+            getLogger().log(Level.WARNING, "Failed to unload game world: " + name, e);
         }
 
         save();
@@ -141,7 +144,7 @@ public class GameManager implements Listener {
             try {
                 game.unloadWorld();
             } catch (Throwable e) {
-                e.printStackTrace();
+                getLogger().log(Level.WARNING, "Failed to unload game world: " + game.getName(), e);
             }
         });
         games.clear();
@@ -262,17 +265,15 @@ public class GameManager implements Listener {
                 delay = System.currentTimeMillis() - delay;
                 getLogger().info("World Loaded (" + delay + "ms): " + world.getName());
 
-                world.setKeepSpawnInMemory(false);
-
                 if (!exists) {
                     world.setTime(6000);
-                    world.setGameRule(GameRule.COMMAND_BLOCK_OUTPUT, false);
-                    world.setGameRule(GameRule.LOG_ADMIN_COMMANDS, false);
-                    world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-                    world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-                    world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-                    world.setGameRule(GameRule.KEEP_INVENTORY, true);
-                    world.setGameRule(GameRule.MOB_GRIEFING, false);
+                    world.setGameRule(GameRules.COMMAND_BLOCK_OUTPUT, false);
+                    world.setGameRule(GameRules.LOG_ADMIN_COMMANDS, false);
+                    world.setGameRule(GameRules.SPAWN_MOBS, false);
+                    world.setGameRule(GameRules.ADVANCE_WEATHER, false);
+                    world.setGameRule(GameRules.ADVANCE_TIME, false);
+                    world.setGameRule(GameRules.KEEP_INVENTORY, true);
+                    world.setGameRule(GameRules.MOB_GRIEFING, false);
                     world.setSpawnLocation(0, 64, 0);
                     world.getBlockAt(0, 63, 0).setType(Material.BEDROCK, false);
                     world.save();
@@ -291,10 +292,10 @@ public class GameManager implements Listener {
                 try {
                     citizens.despawnNPCInWorld(world);
                 } catch (Throwable e) {
-                    e.printStackTrace();
+                    getLogger().log(Level.WARNING, "Failed to despawn citizen npc: " + world.getName(), e);
                 }
             }
-            world.getPlayers().forEach(p -> p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation()));
+            world.getPlayers().forEach(p -> p.teleport(Bukkit.getWorlds().getFirst().getSpawnLocation()));
             Bukkit.unloadWorld(world, true);
             getLogger().info("World Unloaded: " + world.getName());
         });
@@ -349,8 +350,10 @@ public class GameManager implements Listener {
                 FileUtils.copyDirectory(source, dest);
 
                 File sessionFile = new File(dest, "session.lock");
-                if (sessionFile.isFile())
+                if (sessionFile.isFile()) {
+                    //noinspection ResultOfMethodCallIgnored
                     sessionFile.delete();
+                }
 
             } catch (IOException e) {
                 getLogger().severe("Failed to backup '" + source + "' to '" + dest + "': " + e.getMessage());
@@ -579,19 +582,11 @@ public class GameManager implements Listener {
         event.blockList().removeIf(block -> {
             Game game = worldOfGames.get(block.getWorld().getName());
             if (game != null) {
-                boolean protect;
-                switch (game.getSetting().getExplosionBreakingMode()) {
-                    case PLACED_ONLY:
-                        protect = !placeData.contains(block.getLocation());
-                        break;
-                    case BREAKABLE:
-                        protect = false;
-                        break;
-                    case PROTECT:
-                    default:
-                        protect = true;
-                        break;
-                }
+                boolean protect = switch (game.getSetting().getExplosionBreakingMode()) {
+                    case PLACED_ONLY -> !placeData.contains(block.getLocation());
+                    case BREAKABLE -> false;
+                    default -> true;
+                };
                 placeData.remove(game.getName(), block.getLocation());
                 return protect;
             }
@@ -604,19 +599,11 @@ public class GameManager implements Listener {
         event.blockList().removeIf(block -> {
             Game game = worldOfGames.get(block.getWorld().getName());
             if (game != null) {
-                boolean protect;
-                switch (game.getSetting().getExplosionBreakingMode()) {
-                    case PLACED_ONLY:
-                        protect = !placeData.contains(block.getLocation());
-                        break;
-                    case BREAKABLE:
-                        protect = false;
-                        break;
-                    case PROTECT:
-                    default:
-                        protect = true;
-                        break;
-                }
+                boolean protect = switch (game.getSetting().getExplosionBreakingMode()) {
+                    case PLACED_ONLY -> !placeData.contains(block.getLocation());
+                    case BREAKABLE -> false;
+                    default -> true;
+                };
                 placeData.remove(game.getName(), block.getLocation());
                 return protect;
             }
