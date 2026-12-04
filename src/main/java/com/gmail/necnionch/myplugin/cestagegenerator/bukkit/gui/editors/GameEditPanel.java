@@ -6,10 +6,11 @@ import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.GameSetting;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.MaterialList;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.Panel;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.PanelItem;
-import com.google.common.collect.Lists;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -30,7 +31,7 @@ public class GameEditPanel extends Panel {
     private final Game game;
 
     public GameEditPanel(Player player, Game game) {
-        super(player, 27, "ゲーム: " + game.getName());
+        super(player, 27, Component.text("ゲーム: " + game.getName()));
         this.game = game;
     }
 
@@ -47,24 +48,24 @@ public class GameEditPanel extends Panel {
         MaterialList breakList = getSetting().getBreaksList();
         MaterialList.Action breakAction = breakList.getAction();
 
-        slots[9+2-1] = PanelItem.createItem(Material.AIR, "").setItemBuilder((p) -> {
-            String allowable = (MaterialList.Action.ALLOW.equals(breakAction)) ? "破壊可能" : "破壊不可能";
-            String label = ChatColor.GOLD + allowable + "ブロック " + ChatColor.GRAY + "- ";
+        slots[9+2-1] = PanelItem.createItem(Material.AIR, null).setItemBuilder((p) -> {
+            TextComponent.Builder label = Component.text()
+                    .append(Component.text(MaterialList.Action.ALLOW.equals(breakAction) ? "破壊可能" : "破壊不可能", NamedTextColor.GOLD))
+                    .append(Component.text(" - ", NamedTextColor.GRAY));
 
             if (breakList.isEmpty()) {
-                label += ChatColor.WHITE + "なし";
+                label.append(Component.text("なし", NamedTextColor.WHITE));
             } else {
-                label += ChatColor.YELLOW.toString() + breakList.size() + " ブロック";
+                label.append(Component.text(breakList.size() + " ブロック", NamedTextColor.YELLOW));
             }
-            return PanelItem.createItem(Material.IRON_PICKAXE, label, Lists.newArrayList(
-                    ChatColor.GRAY + "左クリック: 一覧の表示",
-                    ChatColor.GRAY + "右クリック: リストモードの切り替え",
-                    ChatColor.GRAY + "S+左クリック: ブロックID検索で追加"
+            return PanelItem.createItem(Material.IRON_PICKAXE, label.build(), List.of(
+                    Component.text("左クリック: 一覧の表示", NamedTextColor.GRAY),
+                    Component.text("右クリック: リストモードの切り替え", NamedTextColor.GRAY),
+                    Component.text("S+左クリック: ブロックID検索で追加", NamedTextColor.GRAY)
             )).getItemStack();
 
         }).setClickListener((e, p) -> {
-            String title = ChatColor.DARK_RED + ((MaterialList.Action.ALLOW.equals(breakAction)) ? "破壊可能ブロック" : "破壊不可能ブロック");
-
+            Component title = Component.text(MaterialList.Action.ALLOW.equals(breakAction) ? "破壊可能ブロック" : "破壊不可能ブロック", NamedTextColor.DARK_RED);
             if (ClickType.LEFT.equals(e.getClick())) {
                 new MaterialSelectPanel(p, breakList, title).open(this);
 
@@ -83,23 +84,24 @@ public class GameEditPanel extends Panel {
 
         MaterialList placeList = getSetting().getPlacesList();
         MaterialList.Action placeAction = placeList.getAction();
-        slots[9+3-1] = PanelItem.createItem(Material.AIR, "").setItemBuilder((p) -> {
-            String allowable = (MaterialList.Action.ALLOW.equals(placeAction)) ? "設置可能" : "設置不可能";
-            String label = ChatColor.GOLD + allowable + "ブロック " + ChatColor.GRAY + "- ";
+        slots[9+3-1] = PanelItem.createItem(Material.AIR, null).setItemBuilder((p) -> {
+            TextComponent.Builder label = Component.text()
+                    .append(Component.text(MaterialList.Action.ALLOW.equals(placeAction) ? "破壊可能" : "破壊不可能", NamedTextColor.GOLD))
+                    .append(Component.text(" - ", NamedTextColor.GRAY));
 
             if (placeList.isEmpty()) {
-                label += ChatColor.WHITE + "なし";
+                label.append(Component.text("なし", NamedTextColor.WHITE));
             } else {
-                label += ChatColor.YELLOW.toString() + placeList.size() + " ブロック";
+                label.append(Component.text(placeList.size() + " ブロック", NamedTextColor.YELLOW));
             }
-            return PanelItem.createItem(Material.NETHER_STAR, label, Lists.newArrayList(
-                    ChatColor.GRAY + "左クリック: 一覧の表示",
-                    ChatColor.GRAY + "右クリック: リストモードの切り替え",
-                    ChatColor.GRAY + "S+左クリック: ブロックID検索で追加"
+            return PanelItem.createItem(Material.NETHER_STAR, label.build(), List.of(
+                    Component.text("左クリック: 一覧の表示", NamedTextColor.GRAY),
+                    Component.text("右クリック: リストモードの切り替え", NamedTextColor.GRAY),
+                    Component.text("S+左クリック: ブロックID検索で追加", NamedTextColor.GRAY)
             )).getItemStack();
 
         }).setClickListener((e, p) -> {
-            String title = ChatColor.DARK_RED + ((MaterialList.Action.ALLOW.equals(placeAction)) ? "設置可能ブロック" : "設置不可能ブロック");
+            Component title = Component.text(MaterialList.Action.ALLOW.equals(placeAction) ? "設置可能ブロック" : "設置不可能ブロック", NamedTextColor.DARK_RED);
 
             if (ClickType.LEFT.equals(e.getClick())) {
                 new MaterialSelectPanel(p, placeList, title).open(this);
@@ -117,14 +119,17 @@ public class GameEditPanel extends Panel {
             }
         });
 
-        slots[9+5-1] = PanelItem.createItem(Material.AIR, "").setItemBuilder((p) -> {
+        slots[9+5-1] = PanelItem.createItem(Material.AIR, null).setItemBuilder((p) -> {
             if (game.getCurrentStageConfig() != null) {
                 return PanelItem.createItem(
-                        Material.GOLDEN_SHOVEL, ChatColor.YELLOW + "ステージ編集: " + ChatColor.GOLD + game.getCurrentStageConfig().getStageName()
+                        Material.GOLDEN_SHOVEL, Component.text()
+                                .append(Component.text("ステージ編集: ", NamedTextColor.YELLOW))
+                                .append(Component.text(game.getCurrentStageConfig().getStageName(), NamedTextColor.GOLD))
+                                .build()
                 ).getItemStack();
             } else {
                 return PanelItem.createItem(
-                        Material.GRASS_BLOCK, ChatColor.YELLOW + "ステージ一覧"
+                        Material.GRASS_BLOCK, Component.text("ステージ一覧", NamedTextColor.YELLOW)
                 ).getItemStack();
             }
         }).setClickListener((e, p) -> {
@@ -140,10 +145,17 @@ public class GameEditPanel extends Panel {
             }
         });
 
-        slots[9+8-1] = PanelItem.createItem(Material.AIR, "").setItemBuilder(p ->
-            PanelItem.createItem(Material.TNT, ChatColor.GOLD + "爆破破壊モード: " + ChatColor.YELLOW + mode.getLocalizedName(), Lists.newArrayList(
-                    ChatColor.GRAY + "左クリック: 切り替え"
-            )).getItemStack()
+        slots[9+8-1] = PanelItem.createItem(Material.AIR, null).setItemBuilder(p ->
+            PanelItem.createItem(
+                    Material.TNT,
+                    Component.text()
+                            .append(Component.text("爆破破壊モード: ", NamedTextColor.GOLD))
+                            .append(Component.text(mode.getLocalizedName(), NamedTextColor.YELLOW))
+                            .build(),
+                    List.of(
+                            Component.text("左クリック: 切り替え", NamedTextColor.GRAY)
+                    )
+            ).getItemStack()
 
         ).setClickListener((e, p) -> {
             if (ClickType.LEFT.equals(e.getClick())) {
@@ -162,6 +174,8 @@ public class GameEditPanel extends Panel {
     private List<Material> findMaterials(@Nullable Pattern regex, String find) {
         return Stream.of(Material.values())
                 .filter(Material::isBlock)
+                .filter(Material::isItem)
+                .filter(m -> !m.isLegacy())
                 .filter(m -> {
                     String id = m.getKey().getKey();
                     if (regex != null) {
@@ -184,11 +198,11 @@ public class GameEditPanel extends Panel {
 
     private class MaterialSelector {
 
-        private final String title;
+        private final Component title;
         private final MaterialList materialList;
         private List<Material> finds;
 
-        public MaterialSelector(String title, MaterialList materialList) {
+        public MaterialSelector(Component title, MaterialList materialList) {
             this.title = title;
             this.materialList = materialList;
         }
@@ -198,31 +212,32 @@ public class GameEditPanel extends Panel {
                     .plugin(OWNER)
                     .title("ブロックを検索")
                     .text("")
-                    .onClose((p2) -> {
-                        Bukkit.getScheduler().runTask(OWNER, () -> {
-                            if (finds == null || finds.isEmpty()) {
-                                getPlayer().sendMessage(ChatColor.RED + "指定されたIDにマッチするブロックが見つかりませんでした");
-                                GameEditPanel.this.open();
-                            } else {
-                                new MaterialAddSelectPanel(getPlayer(), finds, materialList)
-                                        .open(new MaterialSelectPanel(getPlayer(), materialList, title).setBackPanel(GameEditPanel.this));
-                            }
-                        });
-                    })
+                    .onClose((p2) -> Bukkit.getScheduler().runTask(OWNER, () -> {
+                        if (finds == null || finds.isEmpty()) {
+                            getPlayer().sendMessage(Component.text("指定されたIDにマッチするブロックが見つかりませんでした", NamedTextColor.RED));
+                            GameEditPanel.this.open();
+                        } else {
+                            new MaterialAddSelectPanel(getPlayer(), finds, materialList)
+                                    .open(new MaterialSelectPanel(getPlayer(), materialList, title).setBackPanel(GameEditPanel.this));
+                        }
+                    }))
                     .onClick((slot, state) -> {
                         if (AnvilGUI.Slot.OUTPUT == slot) {
                             String text = state.getText();
-                            Pattern rex;
-                            try {
-                                rex = Pattern.compile(text);
-                            } catch (PatternSyntaxException ignored) {
-                                rex = null;
+                            if (!text.isEmpty()) {
+                                Pattern rex;
+                                try {
+                                    rex = Pattern.compile(text);
+                                } catch (PatternSyntaxException ignored) {
+                                    rex = null;
+                                }
+                                finds = findMaterials(rex, text);
+                                return Collections.singletonList(AnvilGUI.ResponseAction.close());
                             }
-                            finds = findMaterials(rex, text);
-                            return Collections.singletonList(AnvilGUI.ResponseAction.close());
                         }
                         return Collections.emptyList();
-                    });
+                    })
+                    .open(getPlayer());
         }
     }
 }

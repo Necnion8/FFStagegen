@@ -3,12 +3,16 @@ package com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.editors;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.Game;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.Panel;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.PanelItem;
-import com.google.common.collect.Lists;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
 
 public class StageEditPanel extends Panel {
 
@@ -19,7 +23,7 @@ public class StageEditPanel extends Panel {
     private boolean saving;
 
     public StageEditPanel(Player player, Game game, World world, String stageName) {
-        super(player, 27, ChatColor.DARK_RED + "ステージ編集: " + stageName);
+        super(player, 27, Component.text("ステージ編集: " + stageName, NamedTextColor.DARK_RED));
         this.game = game;
         this.world = world;
         this.stageName = stageName;
@@ -29,11 +33,11 @@ public class StageEditPanel extends Panel {
     public PanelItem[] build() {
         PanelItem[] slots = new PanelItem[getSize()];
 
-        slots[9+2-1] = PanelItem.createItem(Material.AIR, "")
+        slots[9+2-1] = PanelItem.createItem(Material.AIR, null)
                 .setItemBuilder((p) -> {
                     if (saving)
-                        return PanelItem.createItem(Material.ANVIL, ChatColor.RED.toString() + ChatColor.ITALIC + "保存中･･･").getItemStack();
-                    return PanelItem.createItem(Material.ANVIL, ChatColor.GOLD + "ワールドを保存").getItemStack();
+                        return PanelItem.createItem(Material.ANVIL, Component.text("保存中･･･", NamedTextColor.RED, TextDecoration.ITALIC)).getItemStack();
+                    return PanelItem.createItem(Material.ANVIL, Component.text("ワールドを保存", NamedTextColor.GOLD)).getItemStack();
                 })
                 .setClickListener((e, p) -> {
                     if (saving)
@@ -45,29 +49,25 @@ public class StageEditPanel extends Panel {
                     game.saveWorld();
 
                     // world.save() って非同期？ 少し遅延を入れる
-                    Bukkit.getScheduler().runTaskLater(game.getManager().getPlugin(), () -> {
-                        game.backupWorld(stageName).whenComplete((v, ex) -> {
-                            saving = false;
-                            this.update();
+                    Bukkit.getScheduler().runTaskLater(game.getManager().getPlugin(), () -> game.backupWorld(stageName).whenComplete((v, ex) -> {
+                        saving = false;
+                        this.update();
 
-                            if (ex != null) {
-                                getPlayer().sendMessage(ChatColor.RED + "ステージをバックアップできませんでした");
-                            } else {
-                                getPlayer().sendMessage(ChatColor.WHITE + "ステージ " + stageName + " を保存しました");
-                            }
-                        });
-                    }, 2);
+                        if (ex != null) {
+                            getPlayer().sendMessage(Component.text("ステージをバックアップできませんでした", NamedTextColor.RED));
+                        } else {
+                            getPlayer().sendMessage(Component.text("ステージ " + stageName + " を保存しました", NamedTextColor.WHITE));
+                        }
+                    }), 2);
                 });
 
-        slots[9+5-1] = PanelItem.createItem(Material.END_CRYSTAL, ChatColor.GOLD + "ゲーム編集画面に戻る")
-                .setClickListener((e, p) -> {
-                    Optional.ofNullable(getBackPanel()).ifPresent(Panel::open);
-                });
+        slots[9+5-1] = PanelItem.createItem(Material.END_CRYSTAL, Component.text("ゲーム編集画面に戻る", NamedTextColor.GOLD))
+                .setClickListener((e, p) -> Optional.ofNullable(getBackPanel()).ifPresent(Panel::open));
 
-        slots[9+6-1] = PanelItem.createItem(Material.RED_BED, ChatColor.GOLD + "ワールドに移動", Lists.newArrayList(
-                ChatColor.GRAY + "クリック: 初期スポーン地点にテレポート",
-                ChatColor.GRAY + "S+クリック: 現在地を初期スポーン地点に設定"
-        ))
+        slots[9+6-1] = PanelItem.createItem(Material.RED_BED, Component.text("ワールドに移動", NamedTextColor.GOLD), List.of(
+                        Component.text("クリック: 初期スポーン地点にテレポート", NamedTextColor.GRAY),
+                        Component.text("S+クリック: 現在地を初期スポーン地点に設定", NamedTextColor.GRAY)
+                ))
                 .setClickListener((e, p) -> {
                     if (ClickType.LEFT.equals(e.getClick())) {
                         // teleport
@@ -85,13 +85,13 @@ public class StageEditPanel extends Panel {
                         if (getPlayer().getWorld().equals(world)) {
                             Location loc = getPlayer().getLocation();
                             world.setSpawnLocation(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
-                            getPlayer().sendMessage(ChatColor.GOLD + "初期スポーン地点を設定しました");
+                            getPlayer().sendMessage(Component.text("初期スポーン地点を設定しました", NamedTextColor.GOLD));
                         }
                     }
                 });
 
-        slots[9+8-1] = PanelItem.createItem(Material.OAK_DOOR, ChatColor.RED + "ワールドを閉じる", Lists.newArrayList(
-                ChatColor.DARK_RED.toString() + ChatColor.ITALIC + "保存されてないデータは失われます！"
+        slots[9+8-1] = PanelItem.createItem(Material.OAK_DOOR, Component.text("ワールドを閉じる", NamedTextColor.RED), List.of(
+                Component.text("保存されてないデータは失われます！", NamedTextColor.DARK_RED, TextDecoration.ITALIC)
         ))
                 .setClickListener((e, p) -> {
                     if (ClickType.LEFT.equals(e.getClick())) {
@@ -100,10 +100,11 @@ public class StageEditPanel extends Panel {
                             game.cleanOpenedWorld();
 
                         } catch (Throwable ex) {
-                            ex.printStackTrace();
+                            game.getLogger().log(Level.WARNING, "Failed to unload game: " + game.getName(), ex);
 
                         } finally {
-                            Optional.ofNullable(getBackPanel()).ifPresent(Panel::open);
+                            Optional.ofNullable(getBackPanel()).ifPresent(panel ->
+                                    Bukkit.getScheduler().runTaskLater(game.getManager().getPlugin(), (Runnable) panel::open, 2));
                         }
                     }
                 });

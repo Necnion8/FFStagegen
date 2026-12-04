@@ -3,8 +3,9 @@ package com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.editors;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.MaterialList;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.Panel;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.PanelItem;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -19,7 +20,7 @@ public class MaterialSelectPanel extends Panel {
 
     private final MaterialList materialList;
 
-    public MaterialSelectPanel(Player player, MaterialList materialList, String title) {
+    public MaterialSelectPanel(Player player, MaterialList materialList, Component title) {
         super(player, 54, title, null);
         this.materialList = materialList;
         setOpenParentWhenClosing(true);
@@ -35,7 +36,7 @@ public class MaterialSelectPanel extends Panel {
                 break;
             Material material = it.next();
 
-            slots[idx] = PanelItem.createItem(material, ChatColor.WHITE + material.getKey().getKey())
+            slots[idx] = PanelItem.createItem(material, Component.text(material.getKey().getKey(), NamedTextColor.WHITE))
                     .setClickListener((e, p) -> {
                         if (ClickType.LEFT.equals(e.getClick())) {
                             materialList.remove(material);
@@ -48,7 +49,7 @@ public class MaterialSelectPanel extends Panel {
 
     @Override
     public boolean onClick(InventoryClickEvent event) {
-        if (event.getAction().name().startsWith("PLACE_") && event.getCursor() != null) {
+        if (event.getAction().name().startsWith("PLACE_")) {
             if (event.getSlot() < getSize()) {
                 ItemStack itemStack = event.getCursor().clone();
                 itemStack.setAmount(1);
@@ -66,8 +67,10 @@ public class MaterialSelectPanel extends Panel {
     public void onEvent(InventoryClickEvent event) {
         if (InventoryAction.MOVE_TO_OTHER_INVENTORY.equals(event.getAction()) && event.getInventory().equals(getInventory())) {
             ItemStack item = event.getCurrentItem();
-            materialList.add(item.getType());
-            this.update();
+            if (item != null) {
+                materialList.add(item.getType());
+                this.update();
+            }
             event.setCancelled(true);
             event.setResult(Event.Result.DENY);
         }

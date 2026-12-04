@@ -1,13 +1,15 @@
 package com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui;
 
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
@@ -16,11 +18,13 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 
+@SuppressWarnings("unused")
 public abstract class Panel {
     public static final Set<Panel> PANELS = new HashSet<>();
     public static Plugin OWNER;
@@ -28,29 +32,26 @@ public abstract class Panel {
     private final EventListener listener = new EventListener();
     private Inventory inventory;
     private final Player player;
-//    private final Map<ItemStack, PanelItem> cachedItems = Maps.newLinkedHashMap();
     private PanelItem[] cachedItems;
     private final ItemStack backgroundItem;
     private MessageHandler messageHandler;
     private MessageListener messageListener;
     private int lastInvSize;
-    private String lastInvTitle;
+    private @Nullable Component lastInvTitle;
     private InventoryType lastInvType = InventoryType.CHEST;
 
     private Panel backPanel;
     private @Nullable Boolean openParentWhenClosing = null;
 
 
-    public Panel(Player player, int size, String title, @Nullable ItemStack background) {
-//        this.inventory = Bukkit.createInventory(null, size, invTitle);
+    public Panel(Player player, int size, @Nullable Component title, @Nullable ItemStack background) {
         this.player = player;
         backgroundItem = background;
         this.lastInvSize = size;
         this.lastInvTitle = title;
     }
 
-    public Panel(Player player, InventoryType invType, int size, String title, @Nullable ItemStack background) {
-//        this.inventory = Bukkit.createInventory(null, size, invTitle);
+    public Panel(Player player, InventoryType invType, int size, @Nullable Component title, @Nullable ItemStack background) {
         this.player = player;
         backgroundItem = background;
         this.lastInvType = invType;
@@ -58,7 +59,7 @@ public abstract class Panel {
         this.lastInvTitle = title;
     }
 
-    public Panel(Player player, int size, String title) {
+    public Panel(Player player, int size, Component title) {
         this(player, size, title, PanelItem.createBlankItem().getItemStack());
     }
 
@@ -112,21 +113,18 @@ public abstract class Panel {
 
 
     public void placeItems(PanelItem[] items) {
-//        cachedItems.clear();
         cachedItems = items;
-//        if (inventory != null)
-//            inventory.clear();
 
         boolean reopen = false;
         int size = getSize();
-        String title = getTitle();
+        Component title = getTitle();
         InventoryType invType = getInventoryType();
-        if (inventory == null || lastInvSize != size || !lastInvTitle.equals(title) || !lastInvType.equals(invType)) {
+        if (inventory == null || lastInvSize != size || !Objects.equals(lastInvTitle, title) || !lastInvType.equals(invType)) {
             reopen = inventory != null;
             if (InventoryType.CHEST.equals(lastInvType)) {
-                inventory = Bukkit.createInventory(null, (size > 0) ? size : 9, (title != null) ? title : "");
+                inventory = Bukkit.createInventory(null, (size > 0) ? size : 9, (title != null) ? title : Component.empty());
             } else {
-                inventory = Bukkit.createInventory(null, lastInvType, (title != null) ? title : "");
+                inventory = Bukkit.createInventory(null, lastInvType, (title != null) ? title : Component.empty());
             }
             lastInvSize = size;
             lastInvTitle = title;
@@ -139,9 +137,6 @@ public abstract class Panel {
             if (item != null)
                 itemStack = item.getItemBuilder().build(player);
 
-//            if (itemStack != null) {
-////                cachedItems.put(itemStack, item);
-//            } else if (backgroundItem != null) {
             if (itemStack == null && backgroundItem != null) {
                 itemStack = backgroundItem.clone();
             }
@@ -158,15 +153,6 @@ public abstract class Panel {
             player.openInventory(inventory);
 
     }
-
-//    protected PanelItem selectPanelItem(ItemStack item) {
-//        for (Map.Entry<ItemStack, PanelItem> e : cachedItems) {
-//            if (e.getKey().equals(item))
-//                return e.getValue();
-//        }
-////        return cachedItems.get(item);
-//        return null;
-//    }
 
     protected PanelItem selectPanelItem(int slotId) {
         if (cachedItems == null || cachedItems.length <= slotId)
@@ -190,7 +176,7 @@ public abstract class Panel {
         return lastInvSize;
     }
 
-    public String getTitle() {
+    public @Nullable Component getTitle() {
         return lastInvTitle;
     }
 
@@ -208,7 +194,7 @@ public abstract class Panel {
     }
 
     public PanelItem createBackButton() {
-        return PanelItem.createItem(Material.BARRIER, "")
+        return PanelItem.createItem(Material.BARRIER, null)
                 .setClickListener((e, p) -> {
                     Panel backPanel = getBackPanel();
                     if (backPanel == null) {
@@ -220,14 +206,16 @@ public abstract class Panel {
                     }
                 }).setItemBuilder((p) -> {
                     Material icon;
-                    String name;
+                    Component name;
                     Panel back = getBackPanel();
                     if (back != null) {
                         icon = Material.ACACIA_DOOR;
-                        name = ChatColor.GOLD + ChatColor.stripColor(back.getTitle()) + "ページに戻る";
+                        name = (back.getTitle() != null ? Component.text().append(back.getTitle()).color(NamedTextColor.GOLD) : Component.text())
+                                .append(Component.text("ページに戻る", NamedTextColor.GOLD))
+                                .build();
                     } else {
                         icon = Material.OAK_DOOR;
-                        name = ChatColor.RED + "閉じる";
+                        name = Component.text("閉じる", NamedTextColor.RED);
                     }
                     return PanelItem.createItem(icon, name).getItemStack();
                 });
@@ -255,6 +243,7 @@ public abstract class Panel {
 
     abstract public PanelItem[] build();
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean onClick(InventoryClickEvent event) {
         return false;
     }
@@ -314,7 +303,7 @@ public abstract class Panel {
             if (!inventory.equals(event.getInventory()))
                 return;
 
-            if (InventoryAction.COLLECT_TO_CURSOR.equals(event.getAction()) && event.getCursor() != null) {
+            if (InventoryAction.COLLECT_TO_CURSOR.equals(event.getAction())) {
                 if (Stream.of(inventory.getContents())
                         .anyMatch(i -> event.getCursor().isSimilar(i))) {
                     event.setCancelled(true);
@@ -362,12 +351,13 @@ public abstract class Panel {
         }
 
         @EventHandler(priority = EventPriority.LOWEST)
-        public void onChat(AsyncPlayerChatEvent event) {
+        public void onChat(AsyncChatEvent event) {
             if (messageHandler != null && event.getPlayer().equals(getPlayer())) {
                 event.setCancelled(true);
 
                 Bukkit.getScheduler().runTask(OWNER, () -> {
-                    if (messageHandler.onMessage(event.getMessage()))
+                    String content = PlainTextComponentSerializer.plainText().serialize(event.message());
+                    if (messageHandler.onMessage(content))
                         setMessageHandler(null);
                 });
             }

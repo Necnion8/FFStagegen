@@ -3,7 +3,8 @@ package com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.editors;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.game.MaterialList;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.Panel;
 import com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui.PanelItem;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -15,11 +16,10 @@ import java.util.List;
 public class MaterialAddSelectPanel extends Panel {
 
     private final List<Material> materials;
-//    private final Set<Material> selectedMaterials = Sets.newHashSet();
     private final MaterialList materialList;
 
     public MaterialAddSelectPanel(Player player, List<Material> materials, MaterialList materialList) {
-        super(player, Math.min(Math.max(9, (int) Math.ceil(materials.size() / 9d) * 9), 54), ChatColor.DARK_PURPLE + "追加するブロックを選択", null);
+        super(player, Math.clamp((int) Math.ceil(materials.size() / 9d) * 9L, 9, 54), Component.text("追加するブロックを選択", NamedTextColor.DARK_PURPLE), null);
         this.materials = materials;
         this.materialList = materialList;
         setOpenParentWhenClosing(true);
@@ -31,12 +31,12 @@ public class MaterialAddSelectPanel extends Panel {
 
         for (int i = 0; i < Math.min(materials.size(), getSize()); i++) {
             Material material = materials.get(i);
-            slots[i] = PanelItem.createItem(Material.AIR, "")
+            slots[i] = PanelItem.createItem(Material.AIR, null)
                     .setItemBuilder((p) -> {
                         boolean selected = materialList.contains(material);
-
-                        ChatColor color = (selected) ? ChatColor.YELLOW : ChatColor.GRAY;
-                        String label = color + material.getKey().getKey();
+                        Component label = Component
+                                .text(material.getKey().getKey())
+                                .color((selected) ? NamedTextColor.YELLOW : NamedTextColor.GRAY);
 
                         ItemStack itemStack = PanelItem.createItem(material, label).getItemStack();
                         if (selected)

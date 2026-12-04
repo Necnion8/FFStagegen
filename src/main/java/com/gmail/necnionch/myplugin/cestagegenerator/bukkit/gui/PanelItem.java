@@ -1,5 +1,7 @@
 package com.gmail.necnionch.myplugin.cestagegenerator.bukkit.gui;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -10,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 public class PanelItem {
 
@@ -62,22 +63,26 @@ public class PanelItem {
         ItemStack build(Player player);
     }
 
-    public static PanelItem createItem(Material material, @Nullable String name, List<String> loreLines) {
+    public static PanelItem createItem(Material material, @Nullable Component name, List<Component> loreLines) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            name = Optional.ofNullable(name).orElse("");
-            meta.setDisplayName(name);
-            meta.setLore(loreLines);
+            if (name != null) {
+                name = Component.empty().decoration(TextDecoration.ITALIC, false).append(name);
+            }
+            meta.displayName(name);
+            meta.lore(loreLines.stream().map(c ->
+                    Component.empty().decoration(TextDecoration.ITALIC, false).append(c)
+            ).toList());
             meta.addItemFlags(ItemFlag.values());
-            if (name.isEmpty() && loreLines.isEmpty())
+            if (name == null && loreLines.isEmpty())
                 meta.setHideTooltip(true);
             item.setItemMeta(meta);
         }
         return new PanelItem(item);
     }
 
-    public static PanelItem createItem(Material material, @Nullable String name) {
+    public static PanelItem createItem(Material material, @Nullable Component name) {
         return createItem(material, name, Collections.emptyList());
     }
 

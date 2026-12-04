@@ -98,7 +98,7 @@ public class MainCommand {
                                 .then(Commands.argument("stage", StringArgumentType.word())
                                         .suggests(this::suggestStageNames)
                                         .executes(this::executeLoadStage)
-                                        .then(FunctionArgumentType.argument("onload")
+                                        .then(FunctionArgumentType.argument("onloadFunction")
                                                 .executes(this::executeLoadStageWithFunction)
                                         )
                                 )
@@ -110,7 +110,7 @@ public class MainCommand {
                                 .then(Commands.argument("objective", ObjectiveArgument.objective())
                                         .then(Commands.argument("name", ScoreHolderArgument.scoreHolder())
                                                 .executes(this::executeLoadStageByScore)
-                                                .then(FunctionArgumentType.argument("onload")
+                                                .then(FunctionArgumentType.argument("onloadFunction")
                                                         .executes(this::executeLoadStageByScoreWithFunction)
                                                 )
                                         )
@@ -212,7 +212,7 @@ public class MainCommand {
         getSource(context).sendSuccess(Component.text(message));
     }
 
-    private GameManager getActiveGameManager() throws CommandSyntaxException{
+    private GameManager getActiveGameManager() throws CommandSyntaxException {
         if (gameManager != null && gameManager.getPlugin().isEnabled())
             return gameManager;
         throw UNAVAILABLE_PLUGIN.create();
@@ -265,11 +265,10 @@ public class MainCommand {
     }
 
     private int executeLoadStageWithFunction(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return executeLoadStage(context, FunctionArgumentType.getNamespacedKey(context, "onload"));
+        return executeLoadStage(context, FunctionArgumentType.getNamespacedKey(context, "onloadFunction"));
     }
 
     private int executeLoadStage(CommandContext<CommandSourceStack> context, @Nullable NamespacedKey functionId) throws CommandSyntaxException {
-        GameManager gameManager = getActiveGameManager();
 
         Game game = getGame(context);
         if (game == null || game.getWorld() != null) {
@@ -277,50 +276,8 @@ public class MainCommand {
         }
 
         String stageName = StringArgumentType.getString(context, "stage");
-        if (!game.stageNames().contains(stageName)) {
-            sendFailure(context, "ステージ " + game.getName() + "/" + stageName + " がありません");
-            return 0;
-        }
 
-        if (!game.existsBackupWorldFolder(stageName)) {
-            sendFailure(context, "ステージ " + game.getName() + "/" + stageName + " のデータがありません");
-            return 0;
-        }
-
-        Score state = getTimerObjectiveOrCreate().getScore(game.getName());
-        state.setScore(0);
-
-        boolean async = (functionId != null) || context.getSource().getExecutor() instanceof BlockCommandSender;
-
-        loadStage(game, stageName, async).whenComplete((world, ex) -> {
-
-            if (world == null) {
-                gameManager.getLogger().warning("Failed to load by command: " + game.getName() + "/" + stageName);
-                sendFailure(context, "ステージ " + game.getName() + "/" + stageName + " をロードできませんでした");
-            } else {
-                sendSuccess(context, "ステージ " + game.getName() + "/" + stageName + " をロードしました");
-            }
-
-            if (ex != null) {
-                if (ex instanceof IllegalArgumentException || ex instanceof IllegalStateException) {
-                    gameManager.getLogger().warning("> " + ex.getMessage());
-                } else {
-                    gameManager.getLogger().log(Level.WARNING, ">", ex);
-                }
-            }
-
-            state.setScore(world != null ? 1 : -1);
-
-            if (functionId != null) {
-                FFUtil.executeFunction(Bukkit.getConsoleSender(), functionId, b -> {
-                    if (world != null) {
-                        b.withWorld(game.getWorld());
-                    }
-                });
-            }
-        });
-
-        return Command.SINGLE_SUCCESS;
+        return loadStageCommand(context, game, stageName, functionId);
     }
 
     // --------------------------------------------------
@@ -332,7 +289,7 @@ public class MainCommand {
     }
 
     private int executeLoadStageByScoreWithFunction(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return executeLoadStageByScore(context, FunctionArgumentType.getNamespacedKey(context, "onload"));
+        return executeLoadStageByScore(context, FunctionArgumentType.getNamespacedKey(context, "onloadFunction"));
     }
 
     private int executeLoadStageByScore(CommandContext<CommandSourceStack> context, @Nullable NamespacedKey functionId) throws CommandSyntaxException {
@@ -363,28 +320,21 @@ public class MainCommand {
             return 0;
         }
 
-        if (functionId == null) {
-            return executeLoadStage(context, null);
-        }
-        return executeLoadStageByScoreWithResolvedStage(context, game, stageName, functionId);
+        return loadStageCommand(context, game, stageName, functionId);
     }
 
-    private int executeLoadStageByScoreWithResolvedStage(
+    // --------------------------------------------------
+    // Common stage loading
+    // --------------------------------------------------
+
+    private int loadStageCommand(
             CommandContext<CommandSourceStack> context,
             Game game,
             String stageName,
             @Nullable NamespacedKey functionId) throws CommandSyntaxException {
 
-        return executeLoadStageResolved(context, game, stageName, functionId);
-    }
+        GameManager gameManager = getActiveGameManager();
 
-    private int executeLoadStageResolved(
-            CommandContext<CommandSourceStack> context,
-            Game game,
-            String stageName,
-            @Nullable NamespacedKey functionId) throws CommandSyntaxException {
-
-        getActiveGameManager();
         if (game.getWorld() != null) {
             return 0;
         }
@@ -399,26 +349,38 @@ public class MainCommand {
             return 0;
         }
 
-        return loadStageByScoreResolved(context, game, stageName, functionId);
-    }
-
-    private int loadStageByScoreResolved(
-            CommandContext<CommandSourceStack> context,
-            Game game,
-            String stageName,
-            @Nullable NamespacedKey functionId) throws CommandSyntaxException {
-        GameManager gameManager = getActiveGameManager();
-
         Score state = getTimerObjectiveOrCreate().getScore(game.getName());
         state.setScore(0);
 
-        return loadStage(game, stageName, functionId != null)
-                .thenApply(world -> world != null ? 1 : 0)
-                .exceptionally(ex -> {
-                    gameManager.getLogger().warning("Failed to load by command: " + game.getName() + "/" + stageName);
+        loadStage(game, stageName).whenComplete((world, ex) -> {
+
+            if (world == null) {
+                gameManager.getLogger().warning("Failed to load by command: " + game.getName() + "/" + stageName);
+                sendFailure(context, "ステージ " + game.getName() + "/" + stageName + " をロードできませんでした");
+            } else {
+                sendSuccess(context, "ステージ " + game.getName() + "/" + stageName + " をロードしました");
+            }
+
+            if (ex != null) {
+                if (ex instanceof IllegalArgumentException || ex instanceof IllegalStateException) {
                     gameManager.getLogger().warning("> " + ex.getMessage());
-                    return 0;
-                }).join();
+                } else {
+                    gameManager.getLogger().log(Level.WARNING, ">", ex);
+                }
+            }
+
+            state.setScore(world != null ? 1 : -1);
+
+            if (functionId != null) {
+                FFUtil.executeFunction(Bukkit.getConsoleSender(), functionId, builder -> {
+                    if (world != null) {
+                        builder.withWorld(world);
+                    }
+                });
+            }
+        });
+
+        return Command.SINGLE_SUCCESS;
     }
 
     private String getScoreHolderArgument(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
@@ -562,19 +524,10 @@ public class MainCommand {
     // World loading
     // --------------------------------------------------
 
-    private CompletableFuture<World> loadStage(Game game, String stageName, boolean async) {
-        if (async) {
-            try {
-                return game.restoreWorld(stageName)
-                        .thenApply(v -> game.loadWorld(false));
-            } catch (Throwable e) {
-                return CompletableFuture.failedFuture(e);
-            }
-        }
-
+    private CompletableFuture<World> loadStage(Game game, String stageName) {
         try {
-            game.restoreWorldInCurrentThread(stageName);
-            return CompletableFuture.completedFuture(game.loadWorld(false));
+            return game.restoreWorld(stageName)
+                    .thenApply(v -> game.loadWorld(false));
         } catch (Throwable e) {
             return CompletableFuture.failedFuture(e);
         }

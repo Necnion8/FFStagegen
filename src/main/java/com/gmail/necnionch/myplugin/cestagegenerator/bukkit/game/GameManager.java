@@ -347,13 +347,7 @@ public class GameManager implements Listener {
             try {
                 if (dest.exists())
                     FileUtils.deleteDirectory(dest);
-                FileUtils.copyDirectory(source, dest);
-
-                File sessionFile = new File(dest, "session.lock");
-                if (sessionFile.isFile()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    sessionFile.delete();
-                }
+                FileUtils.copyDirectory(source, dest, pathname -> !"session.lock".equals(pathname.getName()));
 
             } catch (IOException e) {
                 getLogger().severe("Failed to backup '" + source + "' to '" + dest + "': " + e.getMessage());
@@ -395,7 +389,7 @@ public class GameManager implements Listener {
                 FileUtils.copyDirectory(source, dest);
 
             } catch (IOException e) {
-                getLogger().severe("Failed to backup '" + source + "' to '" + dest + "': " + e.getMessage());
+                getLogger().severe("Failed to restore '" + source + "' to '" + dest + "': " + e.getMessage());
                 plugin.getServer().getScheduler().runTask(plugin, () -> f.completeExceptionally(e));
                 return;
 
@@ -432,7 +426,7 @@ public class GameManager implements Listener {
             FileUtils.copyDirectory(source, dest);
 
         } catch (IOException e) {
-            getLogger().severe("Failed to backup '" + source + "' to '" + dest + "': " + e.getMessage());
+            getLogger().severe("Failed to restore '" + source + "' to '" + dest + "': " + e.getMessage());
             return;
 
         } finally {
